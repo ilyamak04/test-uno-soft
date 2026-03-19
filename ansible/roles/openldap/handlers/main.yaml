@@ -1,0 +1,5 @@
+---
+- name: Reconfigure slapd
+  ansible.builtin.command: dpkg-reconfigure -f noninteractive slapd
+  changed_when: true
+  no_log: true
