@@ -1,0 +1,11 @@
+---
+# Secrets for ldap_servers group.
+# Encrypt this file with ansible-vault:
+# ansible-vault encrypt group_vars/ldap_servers/vault.yml
+
+ldap_admin_password_vault: ""
+
+ldap_user_password_hashes_vault:
+  user1: ""
+  user2: ""
+
