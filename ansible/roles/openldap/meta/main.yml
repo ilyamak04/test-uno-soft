@@ -1,0 +1,19 @@
+---
+galaxy_info:
+  role_name: openldap
+  author: "Ilya Makarov"
+  description: "Install and configure OpenLDAP server on Ubuntu LTS"
+  license: "MIT"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - "20.04"
+        - "22.04"
+        - "24.04"
+  galaxy_tags:
+    - "ldap"
+    - "openldap"
+    - "ubuntu"
+
+dependencies: []
+  

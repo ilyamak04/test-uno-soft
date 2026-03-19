@@ -1,0 +1,7 @@
+---
+- name: Install and configure OpenLDAP on Ubuntu LTS
+  hosts: ldap_servers
+  become: true
+  roles:
+    - openldap
+

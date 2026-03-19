@@ -1,0 +1,8 @@
+---
+all:
+  children:
+    ldap_servers:
+      hosts:
+        localhost:
+          ansible_connection: local
+

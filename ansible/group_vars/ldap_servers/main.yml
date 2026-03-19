@@ -1,0 +1,32 @@
+---
+ldap_domain: "example.com"
+ldap_organization: "Example Org"
+
+# Aliases to vault variables (defined in vault.yml)
+ldap_admin_password: "{{ ldap_admin_password_vault }}"
+ldap_user_password_hashes: "{{ ldap_user_password_hashes_vault }}"
+
+ldap_users:
+  - uid: "user1"
+    cn: "User One"
+    sn: "One"
+    password_hash: "{{ ldap_user_password_hashes.user1 }}"
+    uid_number: 10001
+    gid_number: 10001
+  - uid: "user2"
+    cn: "User Two"
+    sn: "Two"
+    password_hash: "{{ ldap_user_password_hashes.user2 }}"
+    uid_number: 10002
+    gid_number: 10002
+
+ldap_groups:
+  - cn: "admins"
+    gid_number: 20001
+    members:
+      - "user1"
+  - cn: "developers"
+    gid_number: 20002
+    members:
+      - "user2"
+

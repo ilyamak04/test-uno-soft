@@ -1,0 +1,23 @@
+---
+ldap_domain: "example.com"
+ldap_organization: "Example Org"
+ldap_admin_password: ""
+
+ldap_server_host: "{{ inventory_hostname }}"
+ldap_server_port: 389
+ldap_server_uri: "ldap://{{ ldap_server_host }}:{{ ldap_server_port }}"
+
+ldap_users: []
+#  - uid: "user1"
+#    cn: "User One"
+#    sn: "One"
+#    password_hash: "{SSHA}...."
+#    uid_number: 10001
+#    gid_number: 10001
+
+ldap_groups: []
+#  - cn: "admins"
+#    gid_number: 20001
+#    members:
+#      - "uid=user1,ou=people,{{ ldap_base_dn }}"
+

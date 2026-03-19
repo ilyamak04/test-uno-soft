@@ -1,0 +1,108 @@
+---
+- name: Install debconf utils
+  ansible.builtin.apt:
+    name: debconf-utils
+    state: present
+    update_cache: true
+
+- name: Preseed slapd debconf answers
+  ansible.builtin.debconf:
+    name: slapd
+    question: "{{ item.question }}"
+    value: "{{ item.value }}"
+    vtype: "{{ item.vtype }}"
+  loop:
+    - { question: "slapd/no_configuration",          value: "false",                    vtype: "boolean"  }
+    - { question: "slapd/domain",                    value: "{{ ldap_domain }}",        vtype: "string"   }
+    - { question: "slapd/organization",              value: "{{ ldap_organization }}",  vtype: "string"   }
+    - { question: "slapd/password1",                 value: "{{ ldap_admin_password }}", vtype: "password" }
+    - { question: "slapd/password2",                 value: "{{ ldap_admin_password }}", vtype: "password" }
+    - { question: "slapd/internal/adminpw",          value: "{{ ldap_admin_password }}", vtype: "password" }
+    - { question: "slapd/internal/generated_adminpw", value: "{{ ldap_admin_password }}", vtype: "password" }
+    - { question: "slapd/purge_database",            value: "false",                    vtype: "boolean"  }
+    - { question: "slapd/move_old_database",         value: "true",                     vtype: "boolean"  }
+  no_log: true
+  notify: Reconfigure slapd
+
+- name: Install required packages
+  ansible.builtin.apt:
+    name:
+      - slapd
+      - ldap-utils
+      - python3-ldap
+    state: present
+    update_cache: true
+
+- name: Flush handlers to ensure slapd is configured before LDAP entries
+  ansible.builtin.meta: flush_handlers
+
+- name: Ensure slapd service is enabled and running
+  ansible.builtin.service:
+    name: slapd
+    state: started
+    enabled: true
+
+- name: Wait for LDAP service to be available
+  ansible.builtin.wait_for:
+    host: "{{ ldap_server_host | default(inventory_hostname) }}"
+    port: "{{ ldap_server_port | default(389) }}"
+    timeout: 30
+
+- name: Create base OUs
+  community.general.ldap_entry:
+    server_uri: "{{ ldap_server_uri }}"
+    bind_dn: "{{ ldap_admin_dn }}"
+    bind_pw: "{{ ldap_admin_password }}"
+    dn: "{{ item.dn }}"
+    objectClass:
+      - top
+      - organizationalUnit
+    attributes:
+      ou: "{{ item.ou }}"
+    state: present
+  loop:
+    - { dn: "ou=people,{{ ldap_base_dn }}", ou: "people" }
+    - { dn: "ou=groups,{{ ldap_base_dn }}", ou: "groups" }
+  no_log: true
+
+- name: Ensure LDAP groups exist
+  community.general.ldap_entry:
+    server_uri: "{{ ldap_server_uri }}"
+    bind_dn: "{{ ldap_admin_dn }}"
+    bind_pw: "{{ ldap_admin_password }}"
+    dn: "cn={{ item.cn }},ou=groups,{{ ldap_base_dn }}"
+    objectClass:
+      - top
+      - posixGroup
+    attributes:
+      cn: "{{ item.cn }}"
+      gidNumber: "{{ item.gid_number }}"
+      memberUid: "{{ item.members | default([]) }}"
+    state: present
+  loop: "{{ ldap_groups | default([]) }}"
+  when: (ldap_groups | default([])) | length > 0
+  no_log: true
+
+- name: Ensure LDAP users exist
+  community.general.ldap_entry:
+    server_uri: "{{ ldap_server_uri }}"
+    bind_dn: "{{ ldap_admin_dn }}"
+    bind_pw: "{{ ldap_admin_password }}"
+    dn: "uid={{ item.uid }},ou=people,{{ ldap_base_dn }}"
+    objectClass:
+      - top
+      - inetOrgPerson
+      - posixAccount
+    attributes:
+      cn: "{{ item.cn }}"
+      sn: "{{ item.sn }}"
+      uid: "{{ item.uid }}"
+      uidNumber: "{{ item.uid_number }}"
+      gidNumber: "{{ item.gid_number }}"
+      homeDirectory: "/home/{{ item.uid }}"
+      loginShell: "{{ item.login_shell | default('/bin/bash') }}"
+      userPassword: "{{ item.password_hash }}"
+    state: present
+  loop: "{{ ldap_users | default([]) }}"
+  when: (ldap_users | default([])) | length > 0
+  no_log: true
